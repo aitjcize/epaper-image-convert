@@ -108,38 +108,48 @@ function buildCalibratedGrayRamp(blackL, whiteL, levels, gamma = 1) {
 }
 
 /**
- * Build a 16-level grayscale (GC16) palette from two measured luminance
- * endpoints. The perceived ramp is *derived* (L* interpolation -> sRGB), so only
- * the two endpoints need to be measured/transported -- a device reports its
- * Y_black / Y_white and everyone (CLI, webapp, app) derives the same ramp here.
+ * Build a grayscale palette of `levels` levels from two measured luminance
+ * endpoints: 16 for a GC16 panel, 4 for a 4-gray one (reTerminal E1001). The
+ * perceived ramp is *derived* (L* interpolation -> sRGB), so only the two
+ * endpoints need to be measured/transported -- a device reports its Y_black /
+ * Y_white and everyone (CLI, webapp, app) derives the same ramp here.
  *
- * theoretical = the device output ramp (0..255, level i -> nibble i).
+ * theoretical = the device output ramp (0..255; on a 16-level panel level i is
+ *               nibble i, on a 4-level one levels are nibbles 0, 5, 10, 15).
  * perceived   = the panel's compressed luminance (drives dithering + CDR); the
  *               black/white aliases keep the background + dynamic-range code
  *               (which reads palette.black/white) working.
  *
  * @param {Object} [opts]
+ * @param {number} [opts.levels] Number of gray levels: 16 (default) or 4
+ *   (any count whose steps divide 0..15 evenly: 2, 4, 6 or 16).
  * @param {number} [opts.blackY] Relative luminance Y (0..1) of full black.
  * @param {number} [opts.whiteY] Relative luminance Y (0..1) of full white.
  * @param {number} [opts.gamma] Mid-level shaping (1 = linear in L*; >1 darkens).
  */
-export function makeGrayscale16({
+export function makeGrayscale({
+  levels = 16,
   blackY = GRAY_BLACK_Y,
   whiteY = GRAY_WHITE_Y,
   gamma = GRAY_GAMMA,
 } = {}) {
+  // A level must land on a 4-bit gray value (createEPDGZ packs
+  // round(v / 255 * 15)), so the ramp has to divide 0..15 evenly
+  if (!Number.isInteger(levels) || levels < 2 || 15 % (levels - 1) !== 0) {
+    throw new Error(`Unsupported number of gray levels: ${levels}`);
+  }
   const perceived = buildCalibratedGrayRamp(
     lstarFromY(blackY),
     lstarFromY(whiteY),
-    16,
+    levels,
     gamma,
   );
   const toC = (a) => ({ r: a[0], g: a[1], b: a[2] });
   return {
     mode: "grayscale",
-    levels: 16,
+    levels,
     theoretical: {
-      grays: GRAY16_RAMP,
+      grays: levels === 16 ? GRAY16_RAMP : buildGrayRamp(levels),
       black: { r: 0, g: 0, b: 0 },
       white: { r: 255, g: 255, b: 255 },
     },
@@ -151,14 +161,28 @@ export function makeGrayscale16({
   };
 }
 
+/**
+ * Build a 16-level grayscale (GC16) palette; makeGrayscale with levels = 16.
+ *
+ * @param {Object} [opts] blackY, whiteY and gamma, as for makeGrayscale
+ */
+export function makeGrayscale16(opts = {}) {
+  return makeGrayscale({ ...opts, levels: 16 });
+}
+
 // Default GC16 palette. GRAY_BLACK_Y / GRAY_WHITE_Y are the fallback endpoints;
 // a device that reports its own measured luminance overrides them.
 export const GRAYSCALE16 = makeGrayscale16();
+
+// Default 4-gray palette (UC8179 panels such as the reTerminal E1001), with
+// the same fallback endpoints until a device reports its own.
+export const GRAYSCALE4 = makeGrayscale({ levels: 4 });
 
 // Preset palette registry
 export const PALETTE_PRESETS = {
   spectra6: SPECTRA6,
   grayscale16: GRAYSCALE16,
+  grayscale4: GRAYSCALE4,
   default: SPECTRA6,
 };
 
@@ -208,6 +232,12 @@ export function getPaletteOptions() {
       title: "Grayscale 16 (GC16)",
       description:
         "16-level grayscale for IT8951 panels (e.g. reTerminal E1003)",
+    },
+    {
+      value: "grayscale4",
+      title: "Grayscale 4",
+      description:
+        "4-level grayscale for UC8179 panels (e.g. reTerminal E1001)",
     },
   ];
 }

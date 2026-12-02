@@ -37,7 +37,7 @@ import {
   getPaletteNames,
   getPaletteOptions,
   isGrayscalePalette,
-  makeGrayscale16,
+  makeGrayscale,
   parsePalette,
   SPECTRA6,
 } from "./palettes.js";
@@ -124,6 +124,7 @@ async function processImageFile(inputPath, outputPath, options) {
   const deviceConfig = options.deviceConfigData || null;
   const fromCli = (name) => program.getOptionValueSource(name) === "cli";
   const grayRequested =
+    options.grayLevels !== undefined ||
     options.grayBlackY !== undefined ||
     options.grayWhiteY !== undefined ||
     options.grayGamma !== undefined;
@@ -141,16 +142,24 @@ async function processImageFile(inputPath, outputPath, options) {
     // --gray-* on a colour export means "grayscale anyway", as without a file
     (deviceConfig.grayscale || !grayRequested)
   ) {
-    palette = paletteFromDeviceConfig(deviceConfig, {
-      blackY: options.grayBlackY,
-      whiteY: options.grayWhiteY,
-      gamma: options.grayGamma,
-    });
+    palette = paletteFromDeviceConfig(
+      options.grayLevels !== undefined
+        ? { ...deviceConfig, grayscale: true, grayLevels: options.grayLevels }
+        : deviceConfig,
+      {
+        blackY: options.grayBlackY,
+        whiteY: options.grayWhiteY,
+        gamma: options.grayGamma,
+      },
+    );
   } else if (grayRequested) {
-    // GC16 panel-calibrated grayscale: derive the perceived ramp from the two
+    // Panel-calibrated grayscale: derive the perceived ramp from the two
     // measured luminance endpoints + a mid-level gamma (theoretical stays the
-    // full output ramp).
-    palette = makeGrayscale16({
+    // full output ramp). The level count is --gray-levels, else that of a
+    // grayscale --palette-preset (grayscale4), else 16.
+    palette = makeGrayscale({
+      levels:
+        options.grayLevels ?? getPalette(options.palettePreset)?.levels ?? 16,
       blackY: options.grayBlackY,
       whiteY: options.grayWhiteY,
       gamma: options.grayGamma,
@@ -357,18 +366,23 @@ program
       "--palette-preset replaces its palette",
   )
   .option(
+    "--gray-levels <n>",
+    "Grayscale: number of gray levels the panel shows (16 for GC16, 4 for a 4-gray panel)",
+    (v) => parseInt(v, 10),
+  )
+  .option(
     "--gray-black-y <Y>",
-    "GC16 grayscale: measured relative luminance (0..1) of full black",
+    "Grayscale: measured relative luminance (0..1) of full black",
     parseFloat,
   )
   .option(
     "--gray-white-y <Y>",
-    "GC16 grayscale: measured relative luminance (0..1) of full white",
+    "Grayscale: measured relative luminance (0..1) of full white",
     parseFloat,
   )
   .option(
     "--gray-gamma <g>",
-    "GC16 grayscale: mid-level gamma (1 = linear in L*, >1 darkens mids)",
+    "Grayscale: mid-level gamma (1 = linear in L*, >1 darkens mids)",
     parseFloat,
   )
   .option(

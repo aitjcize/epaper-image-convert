@@ -29,6 +29,8 @@ export {
 export {
   SPECTRA6,
   GRAYSCALE16,
+  GRAYSCALE4,
+  makeGrayscale,
   makeGrayscale16,
   PALETTE_PRESETS,
   getPalette,
@@ -45,6 +47,7 @@ export {
   paletteFromDeviceConfig,
   paramsFromDeviceConfig,
   isGrayCalibration,
+  grayLevelsOf,
 } from "./device-config.js";
 
 // Re-export from presets

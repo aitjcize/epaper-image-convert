@@ -116,8 +116,10 @@ epaper-image-convert input.jpg output.epdgz --device-config living-room-config.j
 The file supplies the defaults:
 
 - `palette` → the panel's calibrated perceived colours (paired with the
-  Spectra 6 theoretical palette), or on a GC16 panel the measured luminance
-  endpoints the grayscale ramp is derived from
+  Spectra 6 theoretical palette), or on a grayscale panel the measured
+  luminance endpoints the gray ramp is derived from
+- `system_info.display_type` → the number of gray levels: `gc16` (16) or
+  `gc4` (4, e.g. the reTerminal E1001)
 - `processing` → the processing parameters (in place of `-p`), plus the
   `--scale-mode` / `--background-color` layout
 - `config.display_orientation` → `--orientation`
@@ -165,7 +167,7 @@ Options:
   -f, --format <format>               Output format: epdgz, png, or bmp
                                       (default: "epdgz")
   --palette-preset <name>             Palette preset: spectra6, grayscale16,
-                                      default (default: "spectra6")
+                                      grayscale4, default (default: "spectra6")
   --palette <json>                    Custom palette JSON (overrides
                                       --palette-preset)
   --device-config <file>              Config exported from an ESP32 PhotoFrame's
@@ -176,12 +178,14 @@ Options:
                                       -p, --exposure, --gray-*, ...) still win,
                                       and --palette or --palette-preset replaces
                                       its palette
-  --gray-black-y <Y>                  GC16 grayscale: measured relative
-                                      luminance (0..1) of full black
-  --gray-white-y <Y>                  GC16 grayscale: measured relative
-                                      luminance (0..1) of full white
-  --gray-gamma <g>                    GC16 grayscale: mid-level gamma (1 =
-                                      linear in L*, >1 darkens mids)
+  --gray-levels <n>                   Grayscale: number of gray levels the panel
+                                      shows (16 for GC16, 4 for a 4-gray panel)
+  --gray-black-y <Y>                  Grayscale: measured relative luminance
+                                      (0..1) of full black
+  --gray-white-y <Y>                  Grayscale: measured relative luminance
+                                      (0..1) of full white
+  --gray-gamma <g>                    Grayscale: mid-level gamma (1 = linear in
+                                      L*, >1 darkens mids)
   -p, --processing-preset <name>      Processing preset: balanced, dynamic,
                                       vivid, soft, grayscale (default:
                                       "balanced")
