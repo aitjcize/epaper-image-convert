@@ -473,7 +473,7 @@ function preprocessImage(imageData, params, perceivedPalette) {
   const toneMode = params.toneMode || "contrast";
 
   // 1. Apply exposure
-  if (params.exposure && params.exposure !== 1.0) {
+  if (params.exposure != null && params.exposure !== 1.0) {
     applyExposure(imageData, params.exposure);
   }
 

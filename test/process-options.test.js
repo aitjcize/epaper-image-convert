@@ -71,6 +71,7 @@ describe("processImage tone adjustments (skipDithering)", () => {
       [120, 200, 255],
     ],
     ["exposure 0.5 halves", [60, 100, 200], { exposure: 0.5 }, [30, 50, 100]],
+    ["exposure 0 is black", [60, 100, 200], { exposure: 0 }, [0, 0, 0]],
     [
       "contrast 2 stretches around 128",
       [100, 128, 200],
