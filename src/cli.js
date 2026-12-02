@@ -19,8 +19,7 @@ try {
   );
   process.exit(1);
 }
-import ExifReader from "exifreader";
-import { withoutJpegExif } from "./exif.js";
+import { withoutJpegExif, readExifOrientation } from "./exif.js";
 
 import {
   processImage,
@@ -103,16 +102,7 @@ async function processImageFile(inputPath, outputPath, options) {
   const ctx = sourceCanvas.getContext("2d");
   ctx.drawImage(image, 0, 0);
 
-  // Read EXIF orientation
-  let orientation = 1;
-  try {
-    const tags = ExifReader.load(imageBuffer);
-    if (tags.Orientation) {
-      orientation = tags.Orientation.value;
-    }
-  } catch (_e) {
-    // Ignore EXIF errors
-  }
+  const orientation = readExifOrientation(imageBuffer);
 
   // Apply EXIF orientation
   const correctedCanvas = applyExifOrientation(

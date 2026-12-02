@@ -1,3 +1,29 @@
+import ExifReader from "exifreader";
+
+/**
+ * The EXIF orientation (1-8) of an encoded image, 1 when it has none.
+ *
+ * Read from the EXIF block itself: a file that also carries XMP's
+ * tiff:Orientation gets that one, as a string, in ExifReader's flattened
+ * tags, so the EXIF value is taken from the expanded ones, and XMP is the
+ * fallback.
+ *
+ * @param {Uint8Array} buffer - The encoded image (JPEG, PNG eXIf, WebP...)
+ * @returns {number}
+ */
+export function readExifOrientation(buffer) {
+  try {
+    const tags = ExifReader.load(buffer, { expanded: true });
+    const value = tags.exif?.Orientation?.value ?? tags.xmp?.Orientation?.value;
+    const orientation = Number(value);
+    return Number.isInteger(orientation) && orientation >= 1 && orientation <= 8
+      ? orientation
+      : 1;
+  } catch (_e) {
+    return 1;
+  }
+}
+
 /**
  * A JPEG with its EXIF (APP1 "Exif") segments removed, so a decoder can't
  * apply the orientation itself; any other buffer is returned as is.

@@ -1,5 +1,9 @@
-import { withoutJpegExif } from "../src/exif.js";
-import { withApp2First, withExifOrientation } from "./helpers/images.js";
+import { readExifOrientation, withoutJpegExif } from "../src/exif.js";
+import {
+  withApp2First,
+  withExifOrientation,
+  withXmpOrientation,
+} from "./helpers/images.js";
 
 // SOI, an APP0, then a fake scan: enough markers to walk
 const jpeg = () =>
@@ -31,5 +35,29 @@ describe("withoutJpegExif", () => {
   it("stops at a truncated segment and keeps the rest", () => {
     const broken = Buffer.from([0xff, 0xd8, 0xff, 0xe1, 0x00, 0x40, 0x45]);
     expect(withoutJpegExif(broken)).toEqual(broken);
+  });
+});
+
+describe("readExifOrientation", () => {
+  it.each([3, 6, 8])("reads EXIF orientation %i", (o) => {
+    expect(readExifOrientation(withExifOrientation(jpeg(), o))).toBe(o);
+  });
+
+  it("prefers the EXIF number when XMP repeats it as a string", () => {
+    expect(
+      readExifOrientation(
+        withXmpOrientation(withExifOrientation(jpeg(), 6), 6),
+      ),
+    ).toBe(6);
+  });
+
+  it("falls back to XMP alone", () => {
+    expect(readExifOrientation(withXmpOrientation(jpeg(), 8))).toBe(8);
+  });
+
+  it("is 1 without a tag, for an invalid one, and for unreadable data", () => {
+    expect(readExifOrientation(jpeg())).toBe(1);
+    expect(readExifOrientation(withExifOrientation(jpeg(), 9))).toBe(1);
+    expect(readExifOrientation(Buffer.from("not an image"))).toBe(1);
   });
 });

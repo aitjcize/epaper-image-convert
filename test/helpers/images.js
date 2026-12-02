@@ -146,3 +146,24 @@ export function withApp2First(jpeg) {
     jpeg.subarray(2),
   ]);
 }
+
+// Insert an XMP APP1 segment carrying tiff:Orientation right after the JPEG
+// SOI marker, as cameras and editors write it alongside the EXIF tag.
+export function withXmpOrientation(jpeg, orientation) {
+  const xmp =
+    '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">' +
+    `<rdf:Description xmlns:tiff="http://ns.adobe.com/tiff/1.0/" tiff:Orientation="${orientation}"/>` +
+    "</rdf:RDF></x:xmpmeta>";
+  const payload = Buffer.concat([
+    Buffer.from("http://ns.adobe.com/xap/1.0/\0", "latin1"),
+    Buffer.from(xmp),
+  ]);
+  const header = Buffer.from([0xff, 0xe1, 0, 0]);
+  header.writeUInt16BE(payload.length + 2, 2);
+  return Buffer.concat([
+    jpeg.subarray(0, 2),
+    header,
+    payload,
+    jpeg.subarray(2),
+  ]);
+}

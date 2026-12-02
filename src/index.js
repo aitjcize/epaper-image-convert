@@ -86,7 +86,6 @@ export {
 export async function convertImage(inputPath, options = {}) {
   // Dynamic import for Node.js dependencies
   const { createCanvas, loadImage } = await import("canvas");
-  const ExifReader = (await import("exifreader")).default;
   const fs = await import("fs");
 
   const {
@@ -103,7 +102,7 @@ export async function convertImage(inputPath, options = {}) {
   // Import what we need
   const { processImage, applyExifOrientation, createEPDGZ } =
     await import("./processor.js");
-  const { withoutJpegExif } = await import("./exif.js");
+  const { withoutJpegExif, readExifOrientation } = await import("./exif.js");
   const { getPalette, isGrayscalePalette } = await import("./palettes.js");
   const { getPreset, mergeParams } = await import("./presets.js");
 
@@ -117,16 +116,7 @@ export async function convertImage(inputPath, options = {}) {
   const ctx = sourceCanvas.getContext("2d");
   ctx.drawImage(image, 0, 0);
 
-  // Read EXIF orientation
-  let orientation = 1;
-  try {
-    const tags = ExifReader.load(imageBuffer);
-    if (tags.Orientation) {
-      orientation = tags.Orientation.value;
-    }
-  } catch (_e) {
-    // Ignore EXIF errors
-  }
+  const orientation = readExifOrientation(imageBuffer);
 
   // Apply EXIF orientation
   const exifCorrectedCanvas = applyExifOrientation(

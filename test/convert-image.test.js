@@ -14,6 +14,7 @@ import {
   withExifOrientation,
   withPngExifOrientation,
   withApp2First,
+  withXmpOrientation,
   unpackNibbles,
 } from "./helpers/images.js";
 
@@ -60,6 +61,12 @@ describe("convertImage", () => {
       // node-canvas leaves this layout unrotated on its own
       "app2-first.jpg": () =>
         withApp2First(withExifOrientation(splitJpeg(), orientation)),
+      // EXIF and XMP both carry it; ExifReader's flattened tags give XMP's
+      "xmp.jpg": () =>
+        withXmpOrientation(
+          withExifOrientation(splitJpeg(), orientation),
+          orientation,
+        ),
     }[format]();
     const file = writeInput(`split-${orientation}.${format}`, encoded);
     // Square panel so rotated (portrait) and unrotated (landscape) sources
@@ -103,6 +110,15 @@ describe("convertImage", () => {
         topRight,
         "app2-first.jpg",
       ),
+  );
+
+  it.each([
+    [3, "blue", "red", "red"],
+    [6, "red", "blue", "red"],
+  ])(
+    "applies orientation %i once when XMP repeats the EXIF tag",
+    (orientation, topLeft, bottomRight, topRight) =>
+      orientationCase(orientation, topLeft, bottomRight, topRight, "xmp.jpg"),
   );
 
   // A PNG's eXIf orientation is not applied by the decoder, so convertImage
