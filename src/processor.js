@@ -942,6 +942,7 @@ function rgbToPaletteIndex(r, g, b, grayscale = false) {
  * Convert canvas to EPDGZ (4-bit-per-pixel gzip-compressed raw e-paper data)
  *
  * Pixel packing: 2 pixels per byte, high nibble = first pixel, low nibble = second pixel.
+ * Each row starts on a new byte, so an odd-width row ends with a white pad nibble.
  * For grayscale (GC16 / IT8951) the nibble is the 4-bit gray level (0..15) rather
  * than a Spectra palette index; pass { grayscale: true }.
  * Works in both Node.js (zlib) and browser (CompressionStream) environments.
@@ -952,7 +953,7 @@ export async function createEPDGZ(canvas, options = {}) {
   const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
   const { width, height, data } = imageData;
 
-  const rawBuffer = new Uint8Array(Math.ceil((width * height) / 2));
+  const rawBuffer = new Uint8Array(height * Math.ceil(width / 2));
   let byteIdx = 0;
   const padPixel = grayscale ? 15 : 1; // white
 

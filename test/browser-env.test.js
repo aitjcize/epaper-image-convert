@@ -208,15 +208,14 @@ describe("browser encoders", () => {
     expect(unpackNibbles(raw, 2, 3)).toEqual([0, 1, 2, 3, 5, 6]);
   });
 
-  // KNOWN BUG: createEPDGZ sizes its buffer as ceil(w*h/2) but packs each row
-  // to ceil(w/2) bytes, so with an odd width the trailing pixels of the last
-  // rows are dropped. Panels have even widths, so this only bites odd custom
-  // sizes. Drop `.failing` once the buffer is sized per row.
-  it.failing("createEPDGZ keeps every row of an odd-width image", async () => {
+  // Rows are packed to ceil(w/2) bytes each, so an odd width pads every row
+  it("createEPDGZ keeps every row of an odd-width image", async () => {
     const canvas = solidCanvas(3, 2, "#00ff00");
     const raw = gunzipSync(await createEPDGZ(canvas));
     expect(raw.length).toBe(4);
     expect(unpackNibbles(raw, 3, 2)).toEqual([6, 6, 6, 6, 6, 6]);
+    // The pad nibble at the end of each row is white
+    expect([...raw]).toEqual([0x66, 0x61, 0x66, 0x61]);
   });
 
   it("createEPDGZ encodes an off-palette color as white", async () => {
