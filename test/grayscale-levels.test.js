@@ -182,3 +182,35 @@ describe("epaper-image-convert gray levels on the command line", () => {
     expect([...seen].every((v) => [0, 85, 170, 255].includes(v))).toBe(true);
   });
 });
+
+describe("matching a 16-level gray ramp", () => {
+  // Slot 4 is reserved only in a color palette; on a gray ramp it is level 4
+  it.each(["rgb", "lab"])("can pick level 4 (%s)", (colorMethod) => {
+    const level4 = GRAYSCALE16.perceived.grays[4];
+    const source = createCanvas(8, 8);
+    const ctx = source.getContext("2d");
+    ctx.fillStyle = `rgb(${level4.join(",")})`;
+    ctx.fillRect(0, 0, 8, 8);
+    const { canvas } = processImage(source, {
+      displayWidth: 8,
+      displayHeight: 8,
+      palette: GRAYSCALE16,
+      params: {
+        exposure: 1,
+        saturation: 1,
+        toneMode: "contrast",
+        contrast: 1,
+        compressDynamicRange: false,
+        colorMethod,
+        ditherAlgorithm: "floyd-steinberg",
+      },
+      skipRotation: true,
+      createCanvas,
+    });
+    const { data } = canvas.getContext("2d").getImageData(0, 0, 8, 8);
+    const want = GRAYSCALE16.theoretical.grays[4];
+    for (let i = 0; i < data.length; i += 4) {
+      expect([data[i], data[i + 1], data[i + 2]]).toEqual(want);
+    }
+  });
+});

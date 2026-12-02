@@ -268,12 +268,17 @@ function applyScurveTonemap(
 
 // ===== Color Matching Functions =====
 
+// paletteToArray gives a color palette 7 slots with slot 4 reserved (no ink);
+// a gray ramp's slots are all levels (2, 4, 6 or 16 of them), level 4 included
+const isReservedSlot = (paletteArray, i) =>
+  i === 4 && paletteArray.length === 7;
+
 function findClosestColorRGB(r, g, b, paletteArray) {
   let minDist = Infinity;
   let closest = 1; // Default to white
 
   for (let i = 0; i < paletteArray.length; i++) {
-    if (i === 4) continue; // Skip reserved color
+    if (isReservedSlot(paletteArray, i)) continue;
 
     const [pr, pg, pb] = paletteArray[i];
     const dr = r - pr;
@@ -297,7 +302,7 @@ function findClosestColorLAB(r, g, b, paletteArray, paletteLab) {
   const inputLab = rgbToLab(r, g, b);
 
   for (let i = 0; i < paletteArray.length; i++) {
-    if (i === 4) continue;
+    if (isReservedSlot(paletteArray, i)) continue;
     const dist = deltaE(inputLab, paletteLab[i]);
     if (dist < minDist) {
       minDist = dist;
