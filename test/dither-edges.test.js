@@ -76,3 +76,68 @@ describe.each([
     });
   },
 );
+
+// The border is 32 pixels; images narrower or shorter than that mirror
+// within themselves rather than reading neighbouring rows or past the end
+describe("dithering images smaller than the warm-up border", () => {
+  const params = {
+    exposure: 1,
+    saturation: 1,
+    toneMode: "contrast",
+    contrast: 1,
+    compressDynamicRange: false,
+    colorMethod: "rgb",
+    ditherAlgorithm: "stucki",
+  };
+
+  function dither(source) {
+    const { canvas } = processImage(source, {
+      displayWidth: source.width,
+      displayHeight: source.height,
+      palette: SPECTRA6,
+      params,
+      skipRotation: true,
+      createCanvas,
+    });
+    return canvas
+      .getContext("2d")
+      .getImageData(0, 0, source.width, source.height).data;
+  }
+
+  it("dithers a narrow image's rows the same however many follow", () => {
+    // Error flows down and right, so an extra row can't change those above
+    const flat = (h) => {
+      const canvas = createCanvas(4, h);
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "rgb(150, 170, 200)";
+      ctx.fillRect(0, 0, 4, h);
+      return canvas;
+    };
+    const shorter = dither(flat(40));
+    const longer = dither(flat(41));
+    expect(Array.from(longer.subarray(0, shorter.length))).toEqual(
+      Array.from(shorter),
+    );
+  });
+
+  it("puts a short image's own first row next to its top edge", () => {
+    // A 20-row image and its mirrored 40-row double reflect the same border
+    // above their top edge, so their first 20 rows dither alike
+    const rowColor = (y) =>
+      `rgb(${100 + 6 * y}, ${180 - 3 * y}, ${120 + 4 * y})`;
+    const stripes = (h, rowOf) => {
+      const canvas = createCanvas(48, h);
+      const ctx = canvas.getContext("2d");
+      for (let y = 0; y < h; y++) {
+        ctx.fillStyle = rowColor(rowOf(y));
+        ctx.fillRect(0, y, 48, 1);
+      }
+      return canvas;
+    };
+    const short = dither(stripes(20, (y) => y));
+    const doubled = dither(stripes(40, (y) => (y < 20 ? y : 39 - y)));
+    expect(Array.from(doubled.subarray(0, short.length))).toEqual(
+      Array.from(short),
+    );
+  });
+});

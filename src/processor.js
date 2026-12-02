@@ -440,9 +440,16 @@ function applyErrorDiffusionDither(
   const extWidth = width + leftPad + rightPad;
   const extData = new Uint8Array(extWidth * extHeight * 4);
 
-  // Copy one source row from imageData into the extended buffer at dstExtRow,
-  // placing real pixels in the middle and mirroring edge pixels into the
-  // phantom columns on either side.
+  // Mirror index i (possibly outside 0..n-1) back into the image, repeating
+  // the reflection for borders wider than the image: -1 -> 0, -2 -> 1, n -> n-1
+  function reflect(i, n) {
+    const m = ((i % (2 * n)) + 2 * n) % (2 * n);
+    return m < n ? m : 2 * n - 1 - m;
+  }
+
+  // Copy one source row into the extended buffer at dstExtRow, placing real
+  // pixels in the middle and mirroring edge pixels into the phantom columns
+  // on either side.
   function copyRowToExt(srcRow, dstExtRow) {
     const srcBase = srcRow * width * 4;
     const dstBase = dstExtRow * extWidth * 4;
@@ -453,20 +460,11 @@ function applyErrorDiffusionDither(
       dstBase + leftPad * 4,
     );
 
-    // Left phantom columns: phantom col (leftPad-1-k) mirrors real col k
-    for (let k = 0; k < leftPad; k++) {
-      const si = srcBase + k * 4;
-      const di = dstBase + (leftPad - 1 - k) * 4;
-      extData[di] = data[si];
-      extData[di + 1] = data[si + 1];
-      extData[di + 2] = data[si + 2];
-      extData[di + 3] = data[si + 3];
-    }
-
-    // Right phantom columns: phantom col (leftPad+width+k) mirrors real col (width-1-k)
-    for (let k = 0; k < rightPad; k++) {
-      const si = srcBase + (width - 1 - k) * 4;
-      const di = dstBase + (leftPad + width + k) * 4;
+    // Phantom columns, left and right
+    for (let x = -leftPad; x < width + rightPad; x++) {
+      if (x === 0) x = width;
+      const si = srcBase + reflect(x, width) * 4;
+      const di = dstBase + (leftPad + x) * 4;
       extData[di] = data[si];
       extData[di + 1] = data[si + 1];
       extData[di + 2] = data[si + 2];
@@ -474,21 +472,10 @@ function applyErrorDiffusionDither(
     }
   }
 
-  // Phantom rows above: mirror the first min(topPad, height) real rows in
-  // reverse so the row adjacent to real row 0 holds image row 0 content.
-  const mirrorSrc = Math.min(topPad, height);
-  for (let dy = 0; dy < topPad; dy++) {
-    copyRowToExt(mirrorSrc - 1 - (dy % mirrorSrc), dy);
-  }
-
-  // Real rows
-  for (let y = 0; y < height; y++) {
-    copyRowToExt(y, topPad + y);
-  }
-
-  // Phantom rows below: mirror from the last botPad real rows
-  for (let dy = 0; dy < botPad; dy++) {
-    copyRowToExt(height - 1 - dy, topPad + height + dy);
+  // Every row of the extended buffer, the phantom rows above and below
+  // mirroring the real ones so the row next to real row 0 holds row 0
+  for (let y = -topPad; y < height + botPad; y++) {
+    copyRowToExt(reflect(y, height), topPad + y);
   }
 
   // Accumulated quantization error per pixel (R, G, B floats) for the extended
