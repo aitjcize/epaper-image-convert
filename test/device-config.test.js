@@ -400,3 +400,14 @@ describe("grayscale detection without display_type", () => {
     expect(cfg.width).toBe(1872);
   });
 });
+
+describe("parseDeviceConfig rejects non-object sections", () => {
+  it.each([
+    [{ palette: [1, 2] }, '"palette" must be an object'],
+    [{ palette: "spectra6" }, '"palette" must be an object'],
+    [{ config: 7 }, '"config" must be an object'],
+    [{ config: null }, '"config" must be an object'],
+  ])("rejects %j", (data, message) => {
+    expect(() => parseDeviceConfig(data)).toThrow(message);
+  });
+});
