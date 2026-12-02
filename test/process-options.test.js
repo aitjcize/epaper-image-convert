@@ -79,6 +79,12 @@ describe("processImage tone adjustments (skipDithering)", () => {
       [72, 128, 255],
     ],
     [
+      "contrast 0 is flat mid-gray",
+      [0, 128, 255],
+      { contrast: 0 },
+      [128, 128, 128],
+    ],
+    [
       "contrast 0.5 pulls toward 128",
       [0, 128, 255],
       { contrast: 0.5 },

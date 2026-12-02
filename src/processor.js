@@ -489,7 +489,7 @@ function preprocessImage(imageData, params, perceivedPalette) {
 
   // 3. Apply tone mapping
   if (toneMode === "contrast") {
-    if (params.contrast && params.contrast !== 1.0) {
+    if (params.contrast != null && params.contrast !== 1.0) {
       applyContrast(imageData, params.contrast);
     }
   } else {
