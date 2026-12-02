@@ -103,12 +103,14 @@ export async function convertImage(inputPath, options = {}) {
   // Import what we need
   const { processImage, applyExifOrientation, createEPDGZ } =
     await import("./processor.js");
+  const { withoutJpegExif } = await import("./exif.js");
   const { getPalette, isGrayscalePalette } = await import("./palettes.js");
   const { getPreset, mergeParams } = await import("./presets.js");
 
   // Load image
   const imageBuffer = fs.readFileSync(inputPath);
-  const image = await loadImage(imageBuffer);
+  // Decode without the JPEG EXIF orientation; it is applied below, once
+  const image = await loadImage(withoutJpegExif(imageBuffer));
 
   // Create canvas from image
   const sourceCanvas = createCanvas(image.width, image.height);

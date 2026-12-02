@@ -94,3 +94,55 @@ export function unpackNibbles(raw, width, height) {
   }
   return out;
 }
+
+const crcTable = Array.from({ length: 256 }, (_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c >>> 0;
+});
+function crc32(buf) {
+  let c = 0xffffffff;
+  for (const b of buf) c = crcTable[(c ^ b) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+// Insert a PNG eXIf chunk carrying only an Orientation tag right after IHDR
+// (the same big-endian TIFF block as withExifOrientation).
+export function withPngExifOrientation(png, orientation) {
+  // prettier-ignore
+  const tiff = Buffer.from([
+    0x4d, 0x4d, 0x00, 0x2a, 0x00, 0x00, 0x00, 0x08,
+    0x00, 0x01,
+    0x01, 0x12, 0x00, 0x03, 0x00, 0x00, 0x00, 0x01,
+    0x00, orientation, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00,
+  ]);
+  const type = Buffer.from("eXIf", "latin1");
+  const length = Buffer.alloc(4);
+  length.writeUInt32BE(tiff.length);
+  const crc = Buffer.alloc(4);
+  crc.writeUInt32BE(crc32(Buffer.concat([type, tiff])));
+  const ihdrEnd = 8 + 4 + 4 + 13 + 4; // signature, IHDR length, type, data, CRC
+  return Buffer.concat([
+    png.subarray(0, ihdrEnd),
+    length,
+    type,
+    tiff,
+    crc,
+    png.subarray(ihdrEnd),
+  ]);
+}
+
+// Insert an APP2 segment (an ICC-profile-like block) right after the JPEG SOI
+// marker, so it comes before any EXIF APP1 segment.
+export function withApp2First(jpeg) {
+  const payload = Buffer.from("ICC_PROFILE\0\x01\x01fake", "latin1");
+  const header = Buffer.from([0xff, 0xe2, 0, 0]);
+  header.writeUInt16BE(payload.length + 2, 2);
+  return Buffer.concat([
+    jpeg.subarray(0, 2),
+    header,
+    payload,
+    jpeg.subarray(2),
+  ]);
+}

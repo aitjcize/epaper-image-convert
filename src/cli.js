@@ -20,6 +20,7 @@ try {
   process.exit(1);
 }
 import ExifReader from "exifreader";
+import { withoutJpegExif } from "./exif.js";
 
 import {
   processImage,
@@ -94,7 +95,8 @@ async function processImageFile(inputPath, outputPath, options) {
 
   // Load image
   const imageBuffer = fs.readFileSync(inputPath);
-  const image = await loadImage(imageBuffer);
+  // Decode without the JPEG EXIF orientation; it is applied below, once
+  const image = await loadImage(withoutJpegExif(imageBuffer));
 
   // Create canvas from image
   const sourceCanvas = createCanvas(image.width, image.height);

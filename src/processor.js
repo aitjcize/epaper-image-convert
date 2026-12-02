@@ -562,6 +562,10 @@ export function rotateImage(canvas, degrees, createCanvas = null) {
 
 /**
  * Apply EXIF orientation transformation to canvas
+ *
+ * Only for pixels that are still in the stored orientation: node-canvas 3's
+ * loadImage() and the browser's <img> / createImageBitmap() (by default)
+ * already apply the JPEG EXIF orientation when decoding.
  */
 export function applyExifOrientation(canvas, orientation, createCanvas = null) {
   if (orientation === 1) return canvas;

@@ -12,6 +12,8 @@ import {
   colorSet,
   paletteColorSet,
   withExifOrientation,
+  withPngExifOrientation,
+  withApp2First,
   unpackNibbles,
 } from "./helpers/images.js";
 
@@ -42,16 +44,24 @@ describe("convertImage", () => {
       quality: 0.95,
     });
 
+  const splitPng = () =>
+    splitCanvas(120, 80, "#ff0000", "#0000ff").toBuffer("image/png");
+
   const orientationCase = async (
     orientation,
     topLeft,
     bottomRight,
     topRight,
+    format = "jpg",
   ) => {
-    const file = writeInput(
-      `split-${orientation}.jpg`,
-      withExifOrientation(splitJpeg(), orientation),
-    );
+    const encoded = {
+      png: () => withPngExifOrientation(splitPng(), orientation),
+      jpg: () => withExifOrientation(splitJpeg(), orientation),
+      // node-canvas leaves this layout unrotated on its own
+      "app2-first.jpg": () =>
+        withApp2First(withExifOrientation(splitJpeg(), orientation)),
+    }[format]();
+    const file = writeInput(`split-${orientation}.${format}`, encoded);
     // Square panel so rotated (portrait) and unrotated (landscape) sources
     // both still show both halves after cover-cropping.
     const { originalCanvas } = await convertImage(file, {
@@ -67,11 +77,9 @@ describe("convertImage", () => {
   it("leaves an EXIF orientation 1 JPEG as stored", () =>
     orientationCase(1, "red", "blue", "blue"));
 
-  // KNOWN BUG: node-canvas 3.x loadImage() already applies the JPEG EXIF
-  // orientation, and convertImage then applies it a second time, so 3 comes
-  // out unrotated and 6/8 come out upside down. These record the correct
-  // result; drop `.failing` once convertImage stops double-rotating.
-  it.failing.each([
+  // node-canvas 3.x loadImage() applies the JPEG EXIF orientation; convertImage
+  // must not apply it a second time.
+  it.each([
     // [orientation, top-left is, bottom-right is, top-right is]
     [3, "blue", "red", "red"], // 180 degrees: halves swap sides
     [6, "red", "blue", "red"], // 90 CW: left half becomes the top half
@@ -80,6 +88,33 @@ describe("convertImage", () => {
     "applies EXIF orientation %i exactly once",
     (orientation, topLeft, bottomRight, topRight) =>
       orientationCase(orientation, topLeft, bottomRight, topRight),
+  );
+
+  it.each([
+    [3, "blue", "red", "red"],
+    [6, "red", "blue", "red"],
+  ])(
+    "applies orientation %i once when an APP2 segment precedes the EXIF",
+    (orientation, topLeft, bottomRight, topRight) =>
+      orientationCase(
+        orientation,
+        topLeft,
+        bottomRight,
+        topRight,
+        "app2-first.jpg",
+      ),
+  );
+
+  // A PNG's eXIf orientation is not applied by the decoder, so convertImage
+  // applies it
+  it.each([
+    [3, "blue", "red", "red"],
+    [6, "red", "blue", "red"],
+    [8, "blue", "red", "blue"],
+  ])(
+    "applies a PNG's eXIf orientation %i",
+    (orientation, topLeft, bottomRight, topRight) =>
+      orientationCase(orientation, topLeft, bottomRight, topRight, "png"),
   );
 
   it("treats an image without EXIF as orientation 1", async () => {
@@ -95,7 +130,7 @@ describe("convertImage", () => {
     expect(isBlue(pixelAt(originalCanvas, 57, 2))).toBe(true);
   });
 
-  it("converts a format ExifReader cannot parse (BMP) without rotating it", async () => {
+  it("converts a format without EXIF (BMP) without rotating it", async () => {
     const file = writeInput(
       "split.bmp",
       createBMP(splitCanvas(120, 80, "#ff0000", "#0000ff")),
