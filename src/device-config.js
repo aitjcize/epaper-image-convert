@@ -132,19 +132,23 @@ function validateSystemInfo(info) {
  *   grayLevels: number|null,
  *   boardName: string|null,
  * }} `processing` and `palette` are the device's blocks as exported;
- *   `grayscale` is true for a GC16 panel (display_type "gc…", or, for an
- *   export without system_info, a gray calibration palette), and
- *   `grayLevels` its number of gray levels (16, or 4 for "gc4")
+ *   `grayscale` is true for a grayscale panel (display_type "gc…" or "bw",
+ *   or, for an export without system_info, a gray calibration palette), and
+ *   `grayLevels` its number of gray levels (16, 4 for "gc4", 2 for "bw")
  * @throws {Error} If the data is not a device config export
  */
 /**
  * Number of gray levels a grayscale panel shows, from its display_type:
- * "gc4" -> 4, "gc16" (or anything unrecognised) -> 16.
+ * "gc4" -> 4, "bw" (black and white) -> 2, "gc16" (or anything
+ * unrecognised) -> 16.
  *
  * @param {string|undefined} displayType
  * @returns {number}
  */
 export function grayLevelsOf(displayType) {
+  if (displayType === "bw") {
+    return 2;
+  }
   const m = /^gc(\d+)$/.exec(displayType || "");
   const n = m ? parseInt(m[1], 10) : 16;
   return n >= 2 && 15 % (n - 1) === 0 ? n : 16;
@@ -195,11 +199,13 @@ export function parseDeviceConfig(data) {
   }
 
   // The firmware names grayscale panels "gc" + their number of levels:
-  // "gc16", or "gc4" for a 4-gray panel. Without system_info the palette shape
-  // still tells: only a grayscale panel reports luminance endpoints (and the
-  // only one old enough to export without system_info is a GC16 panel).
+  // "gc16", or "gc4" for a 4-gray panel, and a panel in black and white "bw".
+  // Without system_info the palette shape still tells: only a grayscale panel
+  // reports luminance endpoints (and the only one old enough to export without
+  // system_info is a GC16 panel).
   const grayscale = systemInfo?.display_type
-    ? systemInfo.display_type.startsWith("gc")
+    ? systemInfo.display_type.startsWith("gc") ||
+      systemInfo.display_type === "bw"
     : isGrayCalibration(palette);
   const grayLevels = grayscale ? grayLevelsOf(systemInfo?.display_type) : null;
 

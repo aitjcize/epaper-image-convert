@@ -118,8 +118,9 @@ The file supplies the defaults:
 - `palette` → the panel's calibrated perceived colours (paired with the
   Spectra 6 theoretical palette), or on a grayscale panel the measured
   luminance endpoints the gray ramp is derived from
-- `system_info.display_type` → the number of gray levels: `gc16` (16) or
-  `gc4` (4, e.g. the reTerminal E1001)
+- `system_info.display_type` → the number of gray levels: `gc16` (16),
+  `gc4` (4, e.g. the reTerminal E1001) or `bw` (2, a panel in black and
+  white)
 - `processing` → the processing parameters (in place of `-p`), plus the
   `--scale-mode` / `--background-color` layout
 - `config.display_orientation` → `--orientation`

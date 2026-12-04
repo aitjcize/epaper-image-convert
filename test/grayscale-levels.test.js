@@ -59,6 +59,7 @@ describe("gray levels", () => {
   it("reads the level count from display_type", () => {
     expect(grayLevelsOf("gc4")).toBe(4);
     expect(grayLevelsOf("gc16")).toBe(16);
+    expect(grayLevelsOf("bw")).toBe(2);
     expect(grayLevelsOf("gc8")).toBe(16); // not representable: GC16
     expect(grayLevelsOf(undefined)).toBe(16);
   });
@@ -83,6 +84,20 @@ describe("gray levels", () => {
       system_info: base.system_info,
     });
     expect(paletteFromDeviceConfig(noCal)).toBe(GRAYSCALE4);
+  });
+
+  it("gives a black and white device a 2-level palette", () => {
+    const cfg = parseDeviceConfig({
+      config: {},
+      system_info: { width: 800, height: 480, display_type: "bw" },
+    });
+    expect(cfg.grayscale).toBe(true);
+    expect(cfg.grayLevels).toBe(2);
+    const pal = paletteFromDeviceConfig(cfg);
+    expect(pal.theoretical.grays).toEqual([
+      [0, 0, 0],
+      [255, 255, 255],
+    ]);
   });
 
   it("leaves a colour panel without gray levels", () => {
