@@ -277,6 +277,11 @@ describe("epaper-image-convert CLI: processing flags", () => {
     }
   });
 
+  it("takes a negative --scurve-shadow as a value, not a flag", () => {
+    const out = verbose(["--tone-mode", "scurve", "--scurve-shadow", "-0.5"]);
+    expect(out).toContain("S-curve shadow boost: -0.5");
+  });
+
   it("--exposure reaches the processing, not just the log", async () => {
     // Near-zero exposure with no range compression dithers to solid black
     const r = run([

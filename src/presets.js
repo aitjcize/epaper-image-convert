@@ -279,7 +279,7 @@ export function mergeParams(userParams = {}) {
  * @property {"contrast"|"scurve"} toneMode - Tone mapping mode
  * @property {number} contrast - Contrast adjustment for contrast mode (0.5-2.0)
  * @property {number} [strength] - S-curve strength (0.0-1.0, scurve mode only)
- * @property {number} [shadowBoost] - Shadow boost (0.0-1.0, scurve mode only)
+ * @property {number} [shadowBoost] - Shadow boost (-1.0-1.0, negative compresses shadows; scurve mode only)
  * @property {number} [highlightCompress] - Highlight compression (0.5-5.0, scurve mode only)
  * @property {number} [midpoint] - S-curve midpoint (0.3-0.7, scurve mode only)
  * @property {"rgb"|"lab"} colorMethod - Color matching method

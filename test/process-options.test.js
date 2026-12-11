@@ -153,6 +153,15 @@ describe("processImage tone adjustments (skipDithering)", () => {
     [{ strength: 0.9, shadowBoost: 0, highlightCompress: 1.5, midpoint: 0.5 }],
     [{ strength: 0.5, shadowBoost: 0.6, highlightCompress: 2, midpoint: 0.4 }],
     [{ strength: 1, shadowBoost: 1, highlightCompress: 3, midpoint: 0.6 }],
+    [
+      {
+        strength: 0.8,
+        shadowBoost: -0.5,
+        highlightCompress: 1.5,
+        midpoint: 0.5,
+      },
+    ],
+    [{ strength: 1, shadowBoost: -1, highlightCompress: 1.5, midpoint: 0.5 }],
   ])("scurve tone mode follows the S-curve for %j", (p) => {
     const rgb = [40, 128, 210];
     const out = firstPixel(solidCanvas(2, 2, `rgb(${rgb.join(",")})`), {
@@ -174,6 +183,18 @@ describe("processImage tone adjustments (skipDithering)", () => {
     expect(out).toEqual(
       [200, 200, 200].map((v) => scurve(v, 0.9, 0, 1.5, 0.5)),
     );
+  });
+
+  it("a negative shadowBoost darkens shadows and leaves highlights alone", () => {
+    const rgb = [40, 90, 210];
+    const source = solidCanvas(2, 2, `rgb(${rgb.join(",")})`);
+    const tone = (shadowBoost) =>
+      firstPixel(source, { ...IDENTITY, toneMode: "scurve", shadowBoost });
+    const neutral = tone(0);
+    const compressed = tone(-1);
+    expect(compressed[0]).toBeLessThan(neutral[0]);
+    expect(compressed[1]).toBeLessThan(neutral[1]);
+    expect(compressed[2]).toBe(neutral[2]);
   });
 
   it("scurve with strength 0 is a no-op", () => {
